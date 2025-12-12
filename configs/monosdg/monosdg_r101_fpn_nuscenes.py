@@ -13,7 +13,7 @@ model = dict(
     
     # [MonoSDG Custom Arguments]
     use_cyclic=True,
-    use_distill=False,
+    use_distill=True,
     use_camera_condition=False,
     cyclic_loss_weight=0.05,   # [New] Cyclic Loss 가중치
     distill_loss_weight=0.03, # [New] Self-Distillation Loss 가중치

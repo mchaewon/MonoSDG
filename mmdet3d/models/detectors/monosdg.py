@@ -377,7 +377,11 @@ class MonoSDG(FCOSMono3D):
         self.use_distill = use_distill
         self.cyclic_weight = cyclic_loss_weight
         self.distill_weight = distill_loss_weight
-
+        if 'strides' in bbox_head:
+            self.fpn_strides = bbox_head['strides']  # 예: [8, 16, 32, 64, 128]
+        else:
+            # fallback (config가 없는 경우)
+            self.fpn_strides = [8, 16, 32, 64, 128]
         # -----------------------------------------------------------
         # 모듈 선택 로직 (Original vs Camera-Aware)
         # -----------------------------------------------------------
@@ -405,17 +409,6 @@ class MonoSDG(FCOSMono3D):
                     global_weight=1.0, # 필요시 조정
                     local_weight=1.0   # 필요시 조정
                 )
-
-        self.fpn_strides = [8, 16, 32, 64, 128]
-
-    @torch.no_grad()
-    def _momentum_update_teacher(self):
-        """Teacher 모델 EMA 업데이트"""
-        for param_q, param_k in zip(self.backbone.parameters(), self.teacher.backbone.parameters()):
-            param_k.data = param_k.data * self.momentum + param_q.data * (1. - self.momentum)
-        if self.with_neck:
-            for param_q, param_k in zip(self.neck.parameters(), self.teacher.neck.parameters()):
-                param_k.data = param_k.data * self.momentum + param_q.data * (1. - self.momentum)
 
 
     def loss(self, batch_inputs_dict: Dict[str, Tensor],
@@ -485,7 +478,8 @@ class MonoSDG(FCOSMono3D):
                             student_feat=student_feature,  # Raw
                             teacher_feat=teacher_feature,  # Content
                             level_idx=i,                   # Adapter 선택용 Index
-                            centers2d_list=centers2d_list, # Local Loss용
+                            gt_bboxes=gt_bboxes_list,
+                            centers2d=centers2d_list, # Local Loss용
                             stride=current_stride          # Local Loss용
                         )
                         

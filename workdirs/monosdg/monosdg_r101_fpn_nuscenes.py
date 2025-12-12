@@ -181,7 +181,7 @@ model = dict(
     type='MonoSDG',
     use_camera_condition=False,
     use_cyclic=True,
-    use_distill=False)
+    use_distill=True)
 optim_wrapper = dict(
     clip_grad=dict(max_norm=35, norm_type=2),
     optimizer=dict(lr=0.002, momentum=0.9, type='SGD', weight_decay=0.0001),

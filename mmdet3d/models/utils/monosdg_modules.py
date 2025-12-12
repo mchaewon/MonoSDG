@@ -197,7 +197,7 @@ class SelfDistillModule(BaseModule):
             for _ in range(num_levels)
         ])
 
-    def forward(self, student_feat, teacher_feat, level_idx, centers2d_list, stride):
+    def forward(self, student_feat, teacher_feat, level_idx, gt_bboxes, centers2d, stride):
         """
         Args:
             student_feat: Raw Feature (Student)
@@ -220,8 +220,10 @@ class SelfDistillModule(BaseModule):
         # (2) Local Loss (객체 중심)
         # -----------------------------
         # 객체의 핵심 정보 보존
-        s_vec = self.get_center_features(student_transformed, centers2d_list, stride)
-        t_vec = self.get_center_features(teacher_feat, centers2d_list, stride)
+        #features, gt_bboxes, centers2d, stride
+        
+        s_vec = get_center_features(student_transformed, gt_bboxes,centers2d, stride)
+        t_vec = get_center_features(teacher_feat, gt_bboxes,centers2d, stride)
         
         loss_local = 0.0
         # GT가 하나라도 있을 때만 계산
