@@ -92,6 +92,7 @@ class FCOSMono3D(SingleStageMono3DDetector):
             - bboxes (Tensor): Contains a tensor with shape
               (num_instances, 4).
         """
+        # print('FCOS3D detector')
         x = self.extract_feat(batch_inputs_dict)
         results_list, results_list_2d = self.bbox_head.predict(
             x, batch_data_samples, rescale=rescale)

@@ -391,7 +391,7 @@ class MonoSDG(FCOSMono3D):
             if self.use_camera_condition:
                 self.cyclic_module = CameraCyclicDisentangleModule(in_channels=256)
             else:
-                self.cyclic_module = CyclicDisentangleModule(in_channels=256)
+                self.cyclic_module = CyclicDisentangleModule(in_channels=256, regress_ranges=self.bbox_head.regress_ranges)
             
         # 2. Self-Distill Module
         if self.use_distill:
@@ -415,6 +415,7 @@ class MonoSDG(FCOSMono3D):
                 batch_data_samples: List[Det3DDataSample],
                 **kwargs) -> Dict[str, Tensor]:
 
+            # print('monosdg detector')
             # 2. 데이터 추출
             imgs = batch_inputs_dict['imgs']
             
@@ -434,7 +435,13 @@ class MonoSDG(FCOSMono3D):
 
             # 3. Student Feature Extraction (Encoder Output)
             # x: [P3_feat, P4_feat, P5_feat, P6_feat, P7_feat] (Raw Features)
+            # print(imgs.shape) #[1, 3, 928, 1600]
             x = self.extract_feat(batch_inputs_dict)
+            # multi scale 0 level shape : torch.Size([1, 256, 116, 200]) P3
+            # multi scale 1 level shape : torch.Size([1, 256, 58, 100])  P4
+            # multi scale 2 level shape : torch.Size([1, 256, 29, 50])   P5
+            # multi scale 3 level shape : torch.Size([1, 256, 15, 25])   P6
+            # multi scale 4 level shape : torch.Size([1, 256, 8, 13])    P7
 
             losses = {}
             new_student_feats = []
@@ -443,16 +450,18 @@ class MonoSDG(FCOSMono3D):
 
             # 5. Multi-scale Loop (P3 ~ P7)
             for i, feat in enumerate(x):
+                # print(f'multi scale {i} level shape : {feat.shape}')
                 current_stride = self.fpn_strides[i]
+                # print(f'current_stride : {current_stride}')
                 
                 # --- A. Cyclic Disentanglement ---
                 if self.use_cyclic:
                     if self.use_camera_condition:
-                        content_feat, style_feat, cyc_loss_dict = self.cyclic_module(
+                        recon_feat, F_di, cyc_loss_dict = self.cyclic_module(
                             feat, gt_bboxes_list, centers2d_list, stride=current_stride, cam2img=cam2imgs
                         )
                     else:
-                        content_feat, style_feat, cyc_loss_dict = self.cyclic_module(
+                        recon_feat, F_di, cyc_loss_dict = self.cyclic_module(
                             feat, gt_bboxes_list, centers2d_list, stride=current_stride
                         )
                     
@@ -466,7 +475,7 @@ class MonoSDG(FCOSMono3D):
                         
                         # 1. Teacher = Content Feature (정제된 특징)
                         # 중요: Teacher로는 Gradient가 흐르면 안 되므로 .detach() 필수
-                        teacher_feature = content_feat.detach()
+                        teacher_feature = F_di.detach()
                         
                         # 2. Student = Raw Feature (Encoder에서 막 나온 특징, 즉 feat)
                         # "Raw Feature야, 너도 Content Feature처럼 깨끗해져라"
@@ -485,8 +494,8 @@ class MonoSDG(FCOSMono3D):
                         
                         total_distill_loss += dist_loss
 
-                    # 다음 단계(Head)에는 정제된 Feature(Content Feature)를 넘김
-                    new_student_feats.append(content_feat)
+                    
+                    new_student_feats.append(recon_feat)
 
                 else:
                     # Cyclic 미사용 시 그대로 통과
