@@ -181,7 +181,7 @@ model = dict(
     type='MonoSDG',
     use_camera_condition=False,
     use_cyclic=True,
-    use_distill=False)
+    use_distill=True)
 optim_wrapper = dict(
     clip_grad=dict(max_norm=35, norm_type=2),
     optimizer=dict(lr=0.002, momentum=0.9, type='SGD', weight_decay=0.0001),
@@ -271,7 +271,7 @@ test_pipeline = [
 ]
 train_cfg = dict(max_epochs=12, type='EpochBasedTrainLoop', val_interval=1)
 train_dataloader = dict(
-    batch_size=1,
+    batch_size=2,
     dataset=dict(
         ann_file='nuscenes_infos_train.pkl',
         backend_args=None,
@@ -423,4 +423,4 @@ visualizer = dict(
     vis_backends=[
         dict(type='LocalVisBackend'),
     ])
-work_dir = './workdirs/monosdg'
+work_dir = 'workdirs/monosdg'

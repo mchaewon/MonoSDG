@@ -271,7 +271,7 @@ test_pipeline = [
 ]
 train_cfg = dict(max_epochs=12, type='EpochBasedTrainLoop', val_interval=1)
 train_dataloader = dict(
-    batch_size=1,
+    batch_size=2,
     dataset=dict(
         ann_file='nuscenes_infos_train.pkl',
         backend_args=None,
@@ -423,4 +423,4 @@ visualizer = dict(
     vis_backends=[
         dict(type='LocalVisBackend'),
     ])
-work_dir = './workdirs/monosdg'
+work_dir = 'workdirs/monosdg/'

@@ -423,4 +423,4 @@ visualizer = dict(
     vis_backends=[
         dict(type='LocalVisBackend'),
     ])
-work_dir = './workdirs/monosdg'
+work_dir = 'workdirs/monosdg/'

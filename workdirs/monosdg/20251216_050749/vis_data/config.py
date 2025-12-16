@@ -15,7 +15,7 @@ class_names = [
 data_root = 'data/nuscenes/'
 dataset_type = 'NuScenesDataset'
 default_hooks = dict(
-    checkpoint=dict(interval=-1, type='CheckpointHook'),
+    checkpoint=dict(interval=1, max_keep_ckpts=5, type='CheckpointHook'),
     logger=dict(interval=50, type='LoggerHook'),
     param_scheduler=dict(type='ParamSchedulerHook'),
     sampler_seed=dict(type='DistSamplerSeedHook'),
@@ -114,7 +114,7 @@ model = dict(
             (256, ),
             (256, ),
             (256, ),
-            (256, ),
+            (),
         ),
         stacked_convs=2,
         strides=[
@@ -238,10 +238,7 @@ test_dataloader = dict(
         modality=dict(use_camera=True, use_lidar=False),
         pipeline=[
             dict(backend_args=None, type='LoadImageFromFileMono3D'),
-            dict(keep_ratio=True, scale=(
-                1600,
-                900,
-            ), type='mmdet.Resize'),
+            dict(scale_factor=1.0, type='mmdet.Resize'),
             dict(keys=[
                 'img',
             ], type='Pack3DDetInputs'),
@@ -261,19 +258,16 @@ test_evaluator = dict(
     type='NuScenesMetric')
 test_pipeline = [
     dict(backend_args=None, type='LoadImageFromFileMono3D'),
-    dict(keep_ratio=True, scale=(
-        1600,
-        900,
-    ), type='mmdet.Resize'),
+    dict(scale_factor=1.0, type='mmdet.Resize'),
     dict(keys=[
         'img',
     ], type='Pack3DDetInputs'),
 ]
-train_cfg = dict(max_epochs=12, type='EpochBasedTrainLoop', val_interval=1)
+train_cfg = dict(max_epochs=48, type='EpochBasedTrainLoop', val_interval=1)
 train_dataloader = dict(
-    batch_size=1,
+    batch_size=2,
     dataset=dict(
-        ann_file='nuscenes_infos_train.pkl',
+        ann_file='nuscenes_infos_train_subsample.pkl',
         backend_args=None,
         box_type_3d='Camera',
         data_prefix=dict(
@@ -312,7 +306,7 @@ train_dataloader = dict(
             dict(keep_ratio=True, scale=(
                 1600,
                 900,
-            ), type='Resize'),
+            ), type='mmdet.Resize'),
             dict(flip_ratio_bev_horizontal=0.5, type='RandomFlip3D'),
             dict(
                 keys=[
@@ -346,7 +340,7 @@ train_pipeline = [
     dict(keep_ratio=True, scale=(
         1600,
         900,
-    ), type='Resize'),
+    ), type='mmdet.Resize'),
     dict(flip_ratio_bev_horizontal=0.5, type='RandomFlip3D'),
     dict(
         keys=[
@@ -393,10 +387,7 @@ val_dataloader = dict(
         modality=dict(use_camera=True, use_lidar=False),
         pipeline=[
             dict(backend_args=None, type='LoadImageFromFileMono3D'),
-            dict(keep_ratio=True, scale=(
-                1600,
-                900,
-            ), type='mmdet.Resize'),
+            dict(scale_factor=1.0, type='mmdet.Resize'),
             dict(keys=[
                 'img',
             ], type='Pack3DDetInputs'),
@@ -423,4 +414,4 @@ visualizer = dict(
     vis_backends=[
         dict(type='LocalVisBackend'),
     ])
-work_dir = './workdirs/monosdg'
+work_dir = 'workdirs/monosdg/'

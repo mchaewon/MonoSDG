@@ -184,6 +184,7 @@ class FCOSMono3DHead(AnchorFreeMono3DHead):
             tuple: scores for each class, bbox and direction class
                 predictions, centerness predictions of input feature maps.
         """
+        # 각 FPN level에서 backbone feature를 받아 classification/regression 진행.
         cls_score, bbox_pred, dir_cls_pred, attr_pred, cls_feat, reg_feat = \
             super().forward_single(x)
 
@@ -198,6 +199,10 @@ class FCOSMono3DHead(AnchorFreeMono3DHead):
                 clone_cls_feat = conv_centerness_prev_layer(clone_cls_feat)
             centerness = self.conv_centerness(clone_cls_feat)
 
+        # 예측된 offset/size/depth 등의 값은 level별 scale과 stride를 거쳐 
+        # 실제 3D bbox parameter로 변환.
+        # scale: 레벨별로 learnable한 scale factor
+        # stride: 해당 feature map이 원본 이미지와 갖는 downsample 크기
         bbox_pred = self.bbox_coder.decode(bbox_pred, scale, stride,
                                            self.training, cls_score)
 
